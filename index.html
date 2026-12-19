@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ff5d8f">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="claude:search" content="Controle de vendas de trufas: lançar pedidos do dia por sabor, com desconto automático a cada 4 trufas, e acompanhar quem pagou e quem está no fiado. Tem caderninho de fiado com botão de receber, histórico por dia, ranking de quem mais comprou com pódio e placar de sabores, e backup para baixar ou carregar os dados. Visual de confeitaria em tons de chocolate, rosa e amarelo.">
+<meta name="claude:search" content="Controle de vendas de trufas: lançar pedidos do dia por sabor, com desconto automático a cada 4 trufas, e acompanhar quem pagou e quem está no fiado. Tem caderninho de fiado com botão de receber, histórico por dia, ranking de quem mais comprou com pódio e placar de sabores, ajustes de preço, desconto e sabores, e backup para baixar ou carregar os dados. Visual de confeitaria em tons de chocolate, rosa e amarelo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -43,8 +43,8 @@ header p{margin:6px 0 16px;font-weight:600;max-width:40ch}
 <header>
   <div class="wrap">
     <div>
-      <h1>Lubian Trufas</h1>
-      <p>R$ 5 cada trufa · a cada 4 no mesmo dia, R$ 1 de desconto</p>
+      <h1 id="hLoja">Lubian Trufas</h1>
+      <p id="hRegra">R$ 5 cada trufa · a cada 4 no mesmo dia, R$ 1 de desconto</p>
       <div class="kpis">
         <div class="kpi"><b id="kHojeQ">0</b><span>trufas hoje</span></div>
         <div class="kpi"><b id="kHojeV">R$ 0</b><span>vendido hoje</span></div>
@@ -76,7 +76,7 @@ nav a[aria-current=page]{background:var(--yel);color:#2a140d}
 </style>
 <div class="warn" id="vazio" hidden style="display:block">Nenhum pedido ainda. Vá em <a href="#backup" style="color:inherit">Backup</a> e importe o arquivo de dados para começar.</div>
 <nav><div class="wrap">
-  <a href="#hoje">Pedidos</a><a href="#fiado">Fiado</a><a href="#ranking">Ranking</a><a href="#historico">Histórico</a><a href="#placar">Placar</a><a href="#backup">Backup</a>
+  <a href="#hoje">Pedidos</a><a href="#fiado">Fiado</a><a href="#ranking">Ranking</a><a href="#historico">Histórico</a><a href="#placar">Placar</a><a href="#ajustes">Ajustes</a><a href="#backup">Backup</a>
   <span id="sync">conectando…</span>
 </div></nav>
 
@@ -243,6 +243,39 @@ details ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 </section>
 
 <style>
+.aj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.aj .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.aj .g3 label{font-size:13px;font-weight:800;color:var(--mute)}
+.aj p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.sr{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.sr input[type=color]{padding:2px;height:44px;cursor:pointer}
+.sr.off input[type=text]{opacity:.45;text-decoration:line-through}
+.sr button{background:var(--card2);font-size:14px}
+#ajMsg{min-height:1.5em;margin-top:8px;font-weight:700;color:var(--grn)}
+</style>
+<section data-v="ajustes">
+  <div class="dayhead"><h2>Ajustes</h2><span>vale para os próximos pedidos</span></div>
+  <form class="aj" id="fAj" autocomplete="off">
+    <div class="card"><h2>Loja e preço</h2>
+      <label class="l" for="aLoja">Nome da loja</label><input id="aLoja" maxlength="40">
+      <div class="g3" style="margin-top:12px">
+        <div><label for="aPreco">Preço (R$)</label><input id="aPreco" type="number" inputmode="decimal" min="0" step="0.5"></div>
+        <div><label for="aCada">A cada (trufas)</label><input id="aCada" type="number" inputmode="numeric" min="0" step="1"></div>
+        <div><label for="aDesc">Desconto (R$)</label><input id="aDesc" type="number" inputmode="decimal" min="0" step="0.5"></div>
+      </div>
+      <p id="aExemplo"></p>
+      <p>Pedidos já lançados mantêm o valor que tinham. Para não dar desconto, deixe "A cada" em 0.</p>
+    </div>
+    <div class="card"><h2>Sabores</h2>
+      <div id="aSab"></div>
+      <button type="button" class="ghost" id="aAdd" style="width:100%">+ Novo sabor</button>
+      <p>Sabor retirado some do pedido, mas continua no histórico e no placar.</p>
+    </div>
+    <div style="grid-column:1/-1"><button class="go" type="submit">Salvar ajustes</button><div id="ajMsg"></div></div>
+  </form>
+</section>
+
+<style>
 .bk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
 .bk p{margin:0 0 12px;color:var(--mute)}
 .bk .go{margin-top:0}
@@ -271,7 +304,7 @@ details ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 .modal .card{width:min(420px,100%)}
 .modal .btns{display:flex;gap:8px;margin-top:14px}
 .modal .btns button{flex:1}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(140%);background:var(--ink);color:#2a140d;border-radius:16px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:800;z-index:30;transition:transform .25s;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;width:max-content;bottom:20px;transform:translateX(-50%) translateY(140%);background:var(--ink);color:#2a140d;border-radius:16px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:800;z-index:30;transition:transform .25s;max-width:calc(100% - 32px)}
 #toast.on{transform:translateX(-50%)}
 #toast button{background:var(--pink);color:#2a140d;min-height:38px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
@@ -290,10 +323,17 @@ details ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 
 <script id="app">
 {
-const SAB=[
- {k:'ma',n:'Maracujá',c:'#ffc93c'},{k:'br',n:'Brigadeiro',c:'#6b3420'},{k:'be',n:'Beijinho',c:'#fff6ee'},
- {k:'li',n:'Limão',c:'#9be15d'},{k:'mo',n:'Morango/Uva',c:'#ff5d8f'},{k:'ni',n:'Ninho c/ Nutella',c:'#c98a5a'}];
-const PRECO=5;
+const CFG0={loja:'Lubian Trufas',preco:5,cada:4,desc:1,sab:[
+ {k:'ma',n:'Maracujá',c:'#ffc93c',a:1},{k:'br',n:'Brigadeiro',c:'#6b3420',a:1},{k:'be',n:'Beijinho',c:'#fff6ee',a:1},
+ {k:'li',n:'Limão',c:'#9be15d',a:1},{k:'mo',n:'Morango/Uva',c:'#ff5d8f',a:1},{k:'ni',n:'Ninho c/ Nutella',c:'#c98a5a',a:1}]};
+let CFG=JSON.parse(JSON.stringify(CFG0)),SAB=CFG.sab,ATV=SAB.filter(x=>x.a);
+function setCfg(c){
+  const ok=c&&typeof c==='object'?c:{};
+  const num=(v,d,min)=>{v=Number(v);return Number.isFinite(v)&&v>=min?v:d};
+  const sab=Array.isArray(ok.sab)&&ok.sab.length?ok.sab.filter(x=>x&&x.k).map(x=>({k:String(x.k),n:String(x.n||'Sabor').slice(0,40),c:/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#c98a5a',a:x.a?1:0})):CFG0.sab;
+  CFG={loja:String(ok.loja||CFG0.loja).slice(0,40),preco:num(ok.preco,5,0),cada:Math.round(num(ok.cada,4,0)),desc:num(ok.desc,1,0),sab};
+  SAB=CFG.sab;ATV=SAB.filter(x=>x.a);if(!ATV.length)ATV=SAB;
+}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>'R$ '+(Math.round(v*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2});
@@ -303,12 +343,20 @@ const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1
 const fmtD=id=>{if(id==='inicio')return'Início';const[y,m,d]=id.split('-');return d+'/'+m};
 const wk=id=>{if(id==='inicio')return'';const[y,m,d]=id.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('pt-BR',{weekday:'long'})};
 const qtdF=f=>Object.values(f||{}).reduce((a,b)=>a+b,0);
-const valor=q=>q*PRECO-Math.floor(q/4);
+const valor=q=>q*CFG.preco-(CFG.cada>0?Math.floor(q/CFG.cada)*CFG.desc:0);
+const descDe=q=>CFG.cada>0?Math.floor(q/CFG.cada)*CFG.desc:0;
 const truf=(c,s=30)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="35" rx="14" ry="3" fill="#000" opacity=".25"/><circle cx="20" cy="21" r="14" fill="${c}"/><path d="M9 17q5-5 11 0t11 0" stroke="#3a1d13" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/><circle cx="15" cy="14" r="3" fill="#fff" opacity=".45"/></svg>`;
-const dots=f=>`<div class="dots">${SAB.flatMap(s=>Array(f?.[s.k]||0).fill(`<i style="background:${s.c}" title="${s.n}"></i>`)).join('')}</div>`;
+const dots=f=>`<div class="dots">${SAB.flatMap(s=>Array(f?.[s.k]||0).fill(`<i style="background:${s.c}" title="${esc(s.n)}"></i>`)).join('')}</div>`;
 
-// hero truffles
-$('heroT').innerHTML=SAB.concat(SAB).slice(0,10).map((s,i)=>{const x=78+(i%5)*66,y=i<5?92:60;return `<g transform="translate(${x-30} ${y-30}) scale(1.5)">${truf(s.c,40).replace(/<\/?svg[^>]*>/g,'')}</g>`}).reverse().join('');
+// hero + cabeçalho
+function aplicaCfg(){
+  $('hLoja').textContent=CFG.loja;document.title=CFG.loja;
+  $('hRegra').textContent=`${brl(CFG.preco)} cada trufa`+(CFG.cada>0&&CFG.desc>0?` · a cada ${CFG.cada} no mesmo dia, ${brl(CFG.desc)} de desconto`:'');
+  const h=ATV.length?ATV:SAB;
+  $('heroT').innerHTML=Array.from({length:10},(_,i)=>h[i%h.length]).map((s,i)=>{const x=78+(i%5)*66,y=i<5?92:60;return `<g transform="translate(${x-30} ${y-30}) scale(1.5)">${truf(s.c,40).replace(/<\/?svg[^>]*>/g,'')}</g>`}).reverse().join('');
+  $('sabGrid').innerHTML=ATV.map(s=>`<div class="sb" id="sb-${esc(s.k)}">${truf(s.c,34)}<div class="nm">${esc(s.n)}</div>
+ <div class="st"><button type="button" data-k="${esc(s.k)}" data-d="-1" aria-label="Menos ${esc(s.n)}">−</button><b id="q-${esc(s.k)}">0</b><button type="button" data-k="${esc(s.k)}" data-d="1" aria-label="Mais ${esc(s.n)}">+</button></div></div>`).join('');
+}
 
 let days={}; // id -> {itens:[]}
 let db=null, loaded=false;
@@ -359,8 +407,7 @@ const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 // ---------- formulário ----------
 $('iData').value=st.data;
-$('sabGrid').innerHTML=SAB.map(s=>`<div class="sb" id="sb-${s.k}">${truf(s.c,34)}<div class="nm">${s.n}</div>
- <div class="st"><button type="button" data-k="${s.k}" data-d="-1" aria-label="Menos ${s.n}">−</button><b id="q-${s.k}">0</b><button type="button" data-k="${s.k}" data-d="1" aria-label="Mais ${s.n}">+</button></div></div>`).join('');
+aplicaCfg();
 $('sabGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;
   const k=b.dataset.k;st.f[k]=Math.max(0,(st.f[k]||0)+Number(b.dataset.d));if(!st.f[k])delete st.f[k];snap();renderForm()});
 $('iNome').addEventListener('input',e=>{st.nome=e.target.value;snap();renderForm()});
@@ -371,9 +418,11 @@ function renderForm(){
   const ab=aberto(), k=key(st.nome), q=qtdF(st.f);
   const ja=(days[st.data]?.itens||[]).find(it=>!it.h&&it.t==='v'&&key(it.n)===k);
   const qTot=q+(ja?qtdF(ja.f):0);
-  for(const s of SAB){$('q-'+s.k).textContent=st.f[s.k]||0;$('sb-'+s.k).classList.toggle('has',!!st.f[s.k])}
-  const r=qTot%4; $('meter').innerHTML=[0,1,2,3].map(i=>`<i class="${i<r||(r===0&&qTot>0)?'on':''}"></i>`).join('');
-  $('hint').textContent=!qTot?'Escolha os sabores':r===0?`Desconto de ${brl(Math.floor(qTot/4))} garantido!`:`Mais ${4-r} e ganha R$ 1 de desconto${Math.floor(qTot/4)?' extra':''}`;
+  for(const s of ATV){if(!$('q-'+s.k))continue;$('q-'+s.k).textContent=st.f[s.k]||0;$('sb-'+s.k).classList.toggle('has',!!st.f[s.k])}
+  const N=CFG.cada,temD=N>0&&CFG.desc>0;$('meter').hidden=!temD;
+  if(temD){const r=qTot%N;$('meter').innerHTML=Array.from({length:Math.min(N,12)},(_,i)=>`<i class="${i<r||(r===0&&qTot>0)?'on':''}"></i>`).join('');
+    $('hint').textContent=!qTot?'Escolha os sabores':r===0?`Desconto de ${brl(descDe(qTot))} garantido!`:`Mais ${N-r} e ganha ${brl(CFG.desc)} de desconto${descDe(qTot)?' extra':''}`;}
+  else $('hint').textContent=qTot?'':'Escolha os sabores';
   const ant=k?anterior(k,st.data,ab):0, vD=valor(qTot), vAnt=ja?ja.v:0;
   const info=[];
   if(k){const o=ab[k];
@@ -382,8 +431,8 @@ function renderForm(){
     else info.push('<span class="chip">Cliente novo</span>');
     if(ja)info.push(`<span class="chip">Já pediu ${qtdF(ja.f)} neste dia: vai somar</span>`);}
   $('cliInfo').innerHTML=info.join('');
-  $('resumo').innerHTML=q?`<span>${qTot} trufa${qTot>1?'s':''} × ${brl(PRECO)}</span><span>${brl(qTot*PRECO)}</span>
-   <span>Desconto</span><span>− ${brl(Math.floor(qTot/4))}</span>
+  $('resumo').innerHTML=q?`<span>${qTot} trufa${qTot>1?'s':''} × ${brl(CFG.preco)}</span><span>${brl(qTot*CFG.preco)}</span>
+   ${descDe(qTot)?`<span>Desconto</span><span>− ${brl(descDe(qTot))}</span>`:''}
    ${ant>0?`<span>Pendente de antes</span><span>${brl(ant)}</span>`:''}
    <span>Total a cobrar</span><span class="tot">${brl(vD+ant)}</span>`:'';
   $('bLancar').disabled=!(q&&k);
@@ -488,7 +537,7 @@ function renderPlacar(){
     for(const s in it.f)fs[s]=(fs[s]||0)+it.f[s];}
   $('pQ').textContent=q.toLocaleString('pt-BR');$('pV').textContent=brl(v);$('pC').textContent=Object.keys(cl).length;
   const sab=SAB.map(s=>({...s,q:fs[s.k]||0})).sort((a,b)=>b.q-a.q),ms=sab[0]?.q||1;
-  $('pSab').innerHTML=sab.map(s=>`<div class="rk"><span>${s.n}</span><div class="b" style="width:${Math.max(2,s.q/ms*100)}%;background:${s.c}"></div><em>${s.q}</em></div>`).join('');
+  $('pSab').innerHTML=sab.map(s=>`<div class="rk"><span>${esc(s.n)}</span><div class="b" style="width:${Math.max(2,s.q/ms*100)}%;background:${s.c}"></div><em>${s.q}</em></div>`).join('');
   const top=Object.entries(cl).sort((a,b)=>b[1]-a[1]).slice(0,10),mc=top[0]?.[1]||1;
   $('pCli').innerHTML=top.map(([k,n],i)=>`<div class="rk"><span>${i+1}. ${esc(nm[k])}</span><div class="b" style="width:${Math.max(2,n/mc*100)}%;background:${i?'var(--pink)':'var(--yel)'}"></div><em>${n}</em></div>`).join('');
 }
@@ -509,7 +558,7 @@ function renderRanking(){
   const max=arr[0]?.[rkBy]||1;
   $('rList').innerHTML=arr.slice(3).map((o,i)=>{const f=fav(o);return `<div class="rr"><span class="pos">${i+4}º</span><span class="nm">${esc(o.n)}</span><span class="val">${lbl(o)}</span>
     <div class="b" style="width:${Math.max(2,o[rkBy]/max*100)}%"></div>
-    <div class="sub"><span>${rkBy==='q'?brl(o.v):o.q+' trufas'}</span><span>${o.dias.size} dia${o.dias.size>1?'s':''} de compra</span>${f?`<span>favorita: ${f.n}</span>`:''}</div></div>`}).join('')||`<div class="empty">${loaded?'Sem vendas ainda.':'Carregando…'}</div>`;
+    <div class="sub"><span>${rkBy==='q'?brl(o.v):o.q+' trufas'}</span><span>${o.dias.size} dia${o.dias.size>1?'s':''} de compra</span>${f?`<span>favorita: ${esc(f.n)}</span>`:''}</div></div>`}).join('')||`<div class="empty">${loaded?'Sem vendas ainda.':'Carregando…'}</div>`;
 }
 for(const [b,v] of [['rkQ','q'],['rkV','v']])$(b).addEventListener('click',()=>{rkBy=v;$('rkQ').setAttribute('aria-pressed',v==='q');$('rkV').setAttribute('aria-pressed',v==='v');renderRanking()});
 
@@ -521,7 +570,7 @@ function renderTopo(){
   $('kRua').textContent=brl(Object.values(aberto()).reduce((a,o)=>a+o.saldo,0));
   $('dlNomes').innerHTML=Object.values(nomes()).sort().map(n=>`<option value="${esc(n)}">`).join('');
 }
-function rota(){const v=['hoje','fiado','ranking','historico','placar','backup'].includes(location.hash.slice(1))?location.hash.slice(1):'hoje';st.view=v;
+function rota(){if(location.hash==='#ajustes')setTimeout(renderAjustes);const v=['hoje','fiado','ranking','historico','placar','ajustes','backup'].includes(location.hash.slice(1))?location.hash.slice(1):'hoje';st.view=v;
   document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+v)&&a.setAttribute('aria-current','page'));render()}
 addEventListener('hashchange',rota);
@@ -546,6 +595,29 @@ if(hot){hot.snapshot(()=>({data:st.data,nome:st.nome,f:st.f,pago:st.pago}));}
 function boot(d){d=d||{};if(d.nome){st.nome=d.nome;$('iNome').value=d.nome}if(d.f)st.f=d.f;if(d.pago){st.pago=true;$('iPago').checked=true}if(d.data){st.data=d.data;$('iData').value=d.data}rota()}
 hot?hot.ready(boot):boot({});
 
+// ---------- ajustes ----------
+let ajSab=[];
+function ajExemplo(){const p=Number($('aPreco').value)||0,c=Math.round(Number($('aCada').value)||0),d=Number($('aDesc').value)||0;
+  $('aExemplo').textContent=c>0&&d>0?`Exemplo: ${c} trufas saem por ${brl(c*p-d)}.`:`Sem desconto: cada trufa sai por ${brl(p)}.`}
+function ajDesenha(){$('aSab').innerHTML=ajSab.map((x,i)=>`<div class="sr ${x.a?'':'off'}"><input type="color" data-i="${i}" value="${esc(x.c)}" aria-label="Cor"><input type="text" data-i="${i}" maxlength="40" aria-label="Nome do sabor"><button type="button" data-i="${i}">${x.a?'Retirar':'Voltar'}</button></div>`).join('');
+  $('aSab').querySelectorAll('input[type=text]').forEach(e=>e.value=ajSab[e.dataset.i].n)}
+function renderAjustes(){$('aLoja').value=CFG.loja;$('aPreco').value=CFG.preco;$('aCada').value=CFG.cada;$('aDesc').value=CFG.desc;
+  ajSab=CFG.sab.map(x=>({...x}));ajDesenha();ajExemplo();$('ajMsg').textContent=''}
+$('fAj').addEventListener('input',e=>{const i=e.target.dataset.i;
+  if(i!=null){if(e.target.type==='color')ajSab[i].c=e.target.value;else ajSab[i].n=e.target.value}else ajExemplo()});
+$('aSab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=ajSab[b.dataset.i];x.a=x.a?0:1;ajDesenha()});
+$('aAdd').addEventListener('click',()=>{ajSab.push({k:'s'+novoId(),n:'',c:'#c98a5a',a:1});ajDesenha();const l=$('aSab').querySelectorAll('input[type=text]');l[l.length-1].focus()});
+$('fAj').addEventListener('submit',async e=>{e.preventDefault();
+  const sab=ajSab.map(x=>({...x,n:x.n.trim()})).filter(x=>x.n||!x.k.startsWith('s'));
+  if(!sab.some(x=>x.a))return $('ajMsg').textContent='Deixe pelo menos um sabor ativo.';
+  setCfg({loja:$('aLoja').value.trim()||CFG0.loja,preco:$('aPreco').value,cada:$('aCada').value,desc:$('aDesc').value,sab:sab.map(x=>({...x,n:x.n||'Sabor'}))});
+  await salvarCfg();aplicaCfg();renderAjustes();$('ajMsg').textContent='Ajustes salvos!';render();
+});
+async function salvarCfg(){
+  try{if(db)await db.doc('config/geral').set(CFG);else localStorage.setItem('lubian-config',JSON.stringify(CFG))}
+  catch(e){console.error(e);toast('Não consegui salvar os ajustes')}
+}
+
 // ---------- backup ----------
 let offline=false,dl=null;
 function marcaArq(){}
@@ -562,7 +634,7 @@ async function baixar(nome,blob){
 $('bExp').addEventListener('click',async()=>{
   if(!loaded)return toast('Espere os pedidos carregarem');
   const d=new Date(),nome=`lubian-backup-${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}.json`;
-  try{await baixar(nome,new Blob([JSON.stringify({app:'lubian-trufas',t:Date.now(),days})],{type:'application/json'}));
+  try{await baixar(nome,new Blob([JSON.stringify({app:'lubian-trufas',t:Date.now(),cfg:CFG,days})],{type:'application/json'}));
     lsSet('lubian-backup',String(Date.now()));renderBackup();toast(`Backup baixado com ${nPedidos()} lançamentos`)}
   catch(e){console.error(e);toast('Não consegui baixar agora')}
 });
@@ -585,6 +657,7 @@ $('impConf').addEventListener('click',async e=>{
   if(e.target.id==='impNo'){pend=null;$('impConf').textContent='';return}
   if(e.target.id!=='impSim'||!pend)return;
   const novo={};for(const [id,d] of Object.entries(pend.days))if(d&&Array.isArray(d.itens))novo[id]={itens:d.itens};
+  if(pend.cfg){setCfg(pend.cfg);await salvarCfg();aplicaCfg()}
   const old=Object.keys(days);days=novo;pend=null;$('impConf').textContent='';
   for(const id of new Set(old.concat(Object.keys(novo))))await salvar(id);
   $('vazio').hidden=true;render();confete();toast(`Dados carregados: ${nPedidos()} lançamentos`);
@@ -602,11 +675,13 @@ if(!window.claude&&window.isSecureContext&&/^https?:/.test(location.protocol)&&'
   const timer=setTimeout(()=>{if(!loaded)sync('demorando para carregar…')},10000);
   try{db=window.claude?.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){clearTimeout(timer);loaded=true;
+    try{const c=localStorage.getItem('lubian-config');if(c){setCfg(JSON.parse(c));aplicaCfg()}}catch(e){}
     let seed=null,loc=null;
     try{seed=JSON.parse($('seed').textContent)}catch(e){}
     try{loc=JSON.parse(localStorage.getItem('lubian-dias2')||'null')}catch(e){}
     if(loc&&(!seed||loc.t>=seed.t))days=loc.days;else if(seed)days=seed.days;else days={};
     sync('salvo neste aparelho');offline=true;if(!nPedidos())$('vazio').hidden=false;render();return}
+  db.doc('config/geral').onSnapshot(s=>{if(s.exists){setCfg(s.data());aplicaCfg();render()}},()=>{});
   db.collection('dias').onSnapshot(s=>{clearTimeout(timer);
     const n={};for(const d of s.docs){const x=d.data();n[d.id]={itens:(x.itens||[]).map(i=>({...i,f:{...(i.f||{})}}))}}
     days=n;loaded=true;sync(s.metadata?.fromCache?'sincronizando…':'tudo salvo');render()},
