@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ff5d8f">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="claude:search" content="Controle de vendas de trufas: lançar pedidos do dia por sabor, com desconto automático a cada 4 trufas, e acompanhar quem pagou e quem está no fiado. Tem caderninho de fiado com botão de receber, histórico por dia, ranking de quem mais comprou com pódio e placar de sabores, ajustes de preço, desconto e sabores, e backup para baixar ou carregar os dados. Visual de confeitaria em tons de chocolate, rosa e amarelo.">
+<meta name="claude:search" content="Controle de vendas de trufas: lançar pedidos do dia por sabor, com desconto automático a cada 4 trufas, e acompanhar quem pagou e quem está no fiado. Tem caderninho de fiado com botão de receber, histórico por dia, ranking de quem mais comprou com pódio e placar de sabores, precificação por receita com ingredientes, energia, gás, mão de obra e lucro, ajustes de preço, desconto e sabores, e backup para baixar ou carregar os dados. Visual de confeitaria em tons de chocolate, rosa e amarelo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -76,7 +76,7 @@ nav a[aria-current=page]{background:var(--yel);color:#2a140d}
 </style>
 <div class="warn" id="vazio" hidden style="display:block">Nenhum pedido ainda. Vá em <a href="#backup" style="color:inherit">Backup</a> e importe o arquivo de dados para começar.</div>
 <nav><div class="wrap">
-  <a href="#hoje">Pedidos</a><a href="#fiado">Fiado</a><a href="#ranking">Ranking</a><a href="#historico">Histórico</a><a href="#placar">Placar</a><a href="#ajustes">Ajustes</a><a href="#backup">Backup</a>
+  <a href="#hoje">Pedidos</a><a href="#fiado">Fiado</a><a href="#precificar">Precificação</a><a href="#ranking">Ranking</a><a href="#historico">Histórico</a><a href="#placar">Placar</a><a href="#ajustes">Ajustes</a><a href="#backup">Backup</a>
   <span id="sync">conectando…</span>
 </div></nav>
 
@@ -177,6 +177,76 @@ details ul{margin:6px 0 0;padding-left:18px;font-size:14px}
     <input id="fBusca" placeholder="Buscar nome…">
   </div>
   <div class="list" id="fList"></div>
+</section>
+
+<style>
+.pzchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pzchips button{background:var(--card);color:var(--mute);text-align:left;padding:6px 16px}
+.pzchips button[aria-pressed=true]{background:var(--yel);color:#2a140d}
+.pzchips small{display:block;font-weight:600;font-size:13px}
+.pz{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.pz .col{display:grid;gap:16px}
+.pz select{background:var(--bg);border:2px solid var(--line);border-radius:14px;min-height:44px;padding:0 4px;font-size:16px}
+.pz select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.pz label{display:block;font-size:13px;font-weight:800;color:var(--mute);margin-bottom:4px}
+.pz p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.pz .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ing{background:var(--card2);border-radius:16px;padding:12px;margin-bottom:10px}
+.ing .t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
+.ing .n{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:8px}
+.ing .qu{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:4px}
+.ing .qu input,.ing .n>div>input{padding:0 10px}
+.ing output{display:block;margin-top:8px;font-weight:700;font-size:14px}
+.ing output.er{color:var(--yel)}
+.x{background:transparent;color:var(--mute);font-size:14px}
+.pct{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:8px}
+.pzr{background:var(--yel);color:#2a140d;border-radius:22px;padding:18px}
+.pzr h2{font-size:20px}.pzr p{color:inherit;margin:8px 0 0;font-weight:700}
+.pzr .pr{font:700 clamp(44px,9vw,64px)/1.05 Fredoka,sans-serif}
+.pzl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-weight:600}
+.pzl .f{font-weight:800;border-top:2px solid var(--line);padding-top:8px}
+.pzl .neg{color:var(--red)}.pzl .pos{color:var(--grn)}
+.pzb{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:0 0 14px;background:var(--card2)}
+@media(max-width:860px){.pz{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ing .n{grid-template-columns:repeat(2,minmax(0,1fr))}.ing .n>div:first-child{grid-column:1/-1}}
+</style>
+<section data-v="precificar">
+  <div class="dayhead"><h2>Quanto custa cada trufa?</h2><span id="pzSalvo">salva sozinho</span></div>
+  <div class="pzchips" id="pzChips"></div>
+  <div class="pz">
+    <div class="col">
+      <div class="card"><h2>Receita</h2>
+        <label for="pzNome">Nome ou sabor</label><input id="pzNome" maxlength="40" list="pzSab" placeholder="Ex.: Maracujá"><datalist id="pzSab"></datalist>
+        <div class="two" style="margin-top:12px">
+          <div><label for="pzRend">Rendeu quantas trufas?</label><input id="pzRend" inputmode="numeric" placeholder="Ex.: 40"></div>
+          <div><label for="pzHoras">Horas de trabalho</label><input id="pzHoras" inputmode="decimal" placeholder="Ex.: 2"></div>
+        </div>
+      </div>
+      <div class="card"><h2>Ingredientes</h2>
+        <p>Coloque o total que pagou, quanto veio e quanto usou nesta receita. Se usou tudo, deixe as quantidades em branco.</p>
+        <div id="pzIng"></div>
+        <button type="button" class="ghost" id="pzAdd" style="width:100%">+ Ingrediente</button>
+      </div>
+      <div class="card"><h2>Outros gastos</h2>
+        <p>Valem para todas as receitas. As porcentagens incidem sobre ingredientes + mão de obra.</p>
+        <div id="pzPct"></div>
+        <button type="button" class="ghost" id="pzAddPct" style="width:100%">+ Outro gasto em %</button>
+        <div class="two" style="margin-top:14px">
+          <div><label for="pzEmb">Embalagem por trufa (R$)</label><input id="pzEmb" inputmode="decimal" placeholder="Ex.: 0,15"></div>
+          <div><label for="pzHora">Sua hora de trabalho (R$)</label><input id="pzHora" inputmode="decimal" placeholder="Ex.: 15"></div>
+          <div><label for="pzTaxa">Taxa da maquininha (%)</label><input id="pzTaxa" inputmode="decimal" placeholder="0"></div>
+          <div><label for="pzLucro">Lucro sobre o custo (%)</label><input id="pzLucro" inputmode="decimal" placeholder="Ex.: 100"></div>
+        </div>
+        <p style="margin:10px 0 0">Lucro de 100% quer dizer vender pelo dobro do custo.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="pzr" aria-live="polite"><h2>Preço sugerido</h2><div class="pr" id="pzPreco">–</div><p id="pzFrase"></p></div>
+      <div class="card"><h2>De onde vem o custo</h2><div class="pzb" id="pzBar" aria-hidden="true"></div><div class="pzl" id="pzConta"></div></div>
+      <div class="card" id="pzHojeC"><h2>No seu preço de hoje</h2><div class="pzl" id="pzHoje"></div></div>
+      <div class="two"><button type="button" class="ghost" id="pzDup">Duplicar receita</button><button type="button" class="x" id="pzDel">Excluir receita</button></div>
+    </div>
+  </div>
 </section>
 
 <style>
@@ -562,6 +632,84 @@ function renderRanking(){
 }
 for(const [b,v] of [['rkQ','q'],['rkV','v']])$(b).addEventListener('click',()=>{rkBy=v;$('rkQ').setAttribute('aria-pressed',v==='q');$('rkV').setAttribute('aria-pressed',v==='v');renderRanking()});
 
+// ---------- precificação ----------
+const PZ_UN={g:['m',1],kg:['m',1000],ml:['v',1],L:['v',1000],un:['u',1]};
+const pzIngNovo=(n='')=>({n,pago:'',comp:'',cu:'g',uso:'',uu:'g'});
+const pzRecNova=()=>({id:novoId(),n:'',rend:'',horas:'',ing:['Chocolate','Leite condensado','Creme de leite'].map(pzIngNovo)});
+const PZ0=()=>({pct:[{n:'Energia elétrica',p:'4'},{n:'Gás',p:'3'},{n:'Água e limpeza',p:'2'},{n:'Desgaste de utensílios',p:'1'}],emb:'',hora:'',taxa:'',lucro:'100',rec:[pzRecNova()]});
+function pzLimpa(o){const b=PZ0(),t=(v,m=20)=>String(v??'').slice(0,m);if(!o||typeof o!=='object')return b;
+  const u=x=>PZ_UN[x]?x:'g';
+  const rec=(Array.isArray(o.rec)?o.rec:[]).filter(Boolean).map(x=>({id:t(x.id)||novoId(),n:t(x.n,40),rend:t(x.rend),horas:t(x.horas),
+    ing:(Array.isArray(x.ing)?x.ing:[]).filter(Boolean).map(i=>({n:t(i.n,40),pago:t(i.pago),comp:t(i.comp),cu:u(i.cu),uso:t(i.uso),uu:u(i.uu)}))}));
+  return{pct:Array.isArray(o.pct)?o.pct.filter(Boolean).map(x=>({n:t(x.n,40),p:t(x.p)})):b.pct,emb:t(o.emb),hora:t(o.hora),taxa:t(o.taxa),lucro:t(o.lucro),rec:rec.length?rec:b.rec}}
+// aceita 12,50 · 12.50 · 1.000 (mil), menos em kg e L, onde 1.500 é um e meio
+function pzN(v,un){let s=String(v??'').replace(/[^\d.,]/g,'');
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  else if(un!=='kg'&&un!=='L'&&/^[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  const n=parseFloat(s);return Number.isFinite(n)?n:0}
+let PZ=PZ0(),pzId=PZ.rec[0].id,pzT=0;
+const pzRec=()=>PZ.rec.find(x=>x.id===pzId)||PZ.rec[0];
+function pzCustoIng(i){const pago=pzN(i.pago),c=pzN(i.comp,i.cu)*PZ_UN[i.cu][1],u=pzN(i.uso,i.uu)*PZ_UN[i.uu][1];
+  if(!pago)return{v:0,m:''};
+  if(!u)return{v:pago,m:`Custo na receita: ${brl(pago)} (usou tudo)`};
+  if(!c)return{v:0,er:1,m:'Falta dizer quanto veio na compra'};
+  if(u>c+1e-9)return{v:pago*u/c,er:1,m:`Custo na receita: ${brl(pago*u/c)}. Usou mais do que comprou, confira.`};
+  return{v:pago*u/c,m:`Custo na receita: ${brl(pago*u/c)}`}}
+function pzCalc(x){const ing=x.ing.map(pzCustoIng),ti=ing.reduce((a,i)=>a+i.v,0),rend=Math.floor(pzN(x.rend)),
+  mo=pzN(x.horas)*pzN(PZ.hora),pct=PZ.pct.map(p=>({n:p.n||'Outro gasto',p:pzN(p.p),v:(ti+mo)*pzN(p.p)/100})),
+  tp=pct.reduce((a,p)=>a+p.v,0),emb=pzN(PZ.emb)*rend,tot=ti+mo+tp+emb,taxa=Math.min(pzN(PZ.taxa),90)/100,un=rend?tot/rend:0;
+  return{ing,ti,mo,pct,tp,emb,tot,rend,taxa,un,preco:un*(1+pzN(PZ.lucro)/100)/(1-taxa),falta:ing.some(i=>i.er&&!i.v)}}
+const pzSobe=v=>Math.ceil(v*4-1e-6)/4;
+function pzChips(){$('pzChips').innerHTML=PZ.rec.map(x=>{const c=pzCalc(x);return `<button type="button" data-id="${esc(x.id)}" aria-pressed="${x===pzRec()}">${esc(x.n||'Receita sem nome')}<small>${c.un?brl(c.un)+' cada':'sem custo ainda'}</small></button>`}).join('')+'<button type="button" data-id="+">+ Receita<small>novo sabor</small></button>'}
+function pzConta(){const x=pzRec(),c=pzCalc(x);pzChips();
+  x.ing.forEach((_,i)=>{const o=$('pzo-'+i);if(o){o.textContent=c.ing[i].m;o.classList.toggle('er',!!c.ing[i].er)}});
+  const ok=c.ti>0&&c.rend>0,s=pzSobe(c.preco);
+  $('pzPreco').textContent=ok?brl(s):'–';
+  $('pzFrase').textContent=!c.ti?'Preencha quanto pagou nos ingredientes.':!c.rend?'Agora diga quantas trufas rendeu.':
+    c.falta?'Conta incompleta: falta a quantidade de um ingrediente.':`Cada trufa custa ${brl(c.un)}. O valor exato seria ${brl(c.preco)}, arredondado para cima de 25 em 25 centavos.`;
+  const L=[['Ingredientes',c.ti,'var(--pink)'],['Mão de obra',c.mo,'var(--yel)'],...c.pct.map(p=>[`${p.n} (${p.p.toLocaleString('pt-BR')}%)`,p.v,'var(--grn)']),['Embalagem',c.emb,'#e0975f']];
+  $('pzBar').innerHTML=c.tot?L.map(l=>`<i style="width:${l[1]/c.tot*100}%;background:${l[2]}"></i>`).join(''):'';
+  $('pzConta').innerHTML=L.map(l=>`<span>${esc(l[0])}</span><span>${brl(l[1])}</span>`).join('')+`<span class="f">Custo da receita</span><span class="f">${brl(c.tot)}</span><span class="f">Custo por trufa</span><span class="f">${c.rend?brl(c.un):'–'}</span>`;
+  $('pzHojeC').hidden=!ok;if(!ok)return;
+  const D=[[`Vendendo a ${brl(CFG.preco)}`,CFG.preco]];
+  if(CFG.cada>0&&CFG.desc>0)D.push([`Com desconto (${CFG.cada} por ${brl(CFG.cada*CFG.preco-CFG.desc)})`,CFG.preco-CFG.desc/CFG.cada]);
+  $('pzHoje').innerHTML=D.map(([t,p],i)=>{const l=p*(1-c.taxa)-c.un,k=l<0?'neg':'pos';
+    return `<span class="${i?'f':''}">${t}</span><span class="${i?'f':''}">${brl(p)} cada</span><span>Lucro por trufa</span><span class="${k}">${l<0?'− ':''}${brl(Math.abs(l))} (${p?Math.round(l/p*100):0}% do preço)</span><span>Lucro da receita toda</span><span class="${k}">${l<0?'− ':''}${brl(Math.abs(l*c.rend))}</span>`}).join('')}
+const pzOpt=(l,s)=>l.map(u=>`<option${u===s?' selected':''}>${u}</option>`).join('');
+const pzUs=cu=>Object.keys(PZ_UN).filter(u=>PZ_UN[u][0]===PZ_UN[cu][0]);
+function pzDesenha(){const x=pzRec();pzId=x.id;
+  $('pzNome').value=x.n;$('pzRend').value=x.rend;$('pzHoras').value=x.horas;$('pzEmb').value=PZ.emb;$('pzHora').value=PZ.hora;$('pzTaxa').value=PZ.taxa;$('pzLucro').value=PZ.lucro;
+  $('pzSab').innerHTML=ATV.map(s=>`<option value="${esc(s.n)}">`).join('');
+  const cp=(i,k,v,ph)=>`<input id="pz-${k}-${i}" data-i="${i}" data-k="${k}" inputmode="decimal" value="${esc(v)}" placeholder="${ph}">`;
+  $('pzIng').innerHTML=x.ing.map((g,i)=>`<div class="ing"><div class="t"><input id="pz-n-${i}" data-i="${i}" data-k="n" maxlength="40" value="${esc(g.n)}" placeholder="Ingrediente" aria-label="Nome do ingrediente"><button type="button" class="x" data-x="${i}">Tirar</button></div>
+   <div class="n"><div><label for="pz-pago-${i}">Paguei no total (R$)</label>${cp(i,'pago',g.pago,'0,00')}</div>
+   <div><label for="pz-comp-${i}">Comprei</label><div class="qu">${cp(i,'comp',g.comp,'1000')}<select id="pz-cu-${i}" data-i="${i}" data-k="cu" aria-label="Unidade da compra">${pzOpt(Object.keys(PZ_UN),g.cu)}</select></div></div>
+   <div><label for="pz-uso-${i}">Usei</label><div class="qu">${cp(i,'uso',g.uso,'tudo')}<select id="pz-uu-${i}" data-i="${i}" data-k="uu" aria-label="Unidade do uso">${pzOpt(pzUs(g.cu),g.uu)}</select></div></div></div><output id="pzo-${i}"></output></div>`).join('');
+  $('pzPct').innerHTML=PZ.pct.map((p,i)=>`<div class="pct"><input id="pzp-n-${i}" data-i="${i}" data-k="n" maxlength="40" value="${esc(p.n)}" placeholder="Nome do gasto" aria-label="Nome do gasto"><input id="pzp-p-${i}" data-i="${i}" data-k="p" inputmode="decimal" value="${esc(p.p)}" placeholder="%" aria-label="Porcentagem"><button type="button" class="x" data-x="${i}">Tirar</button></div>`).join('');
+  pzConta()}
+async function pzGrava(){clearTimeout(pzT);pzT=0;
+  try{if(db)await db.doc('config/custos').set(JSON.parse(JSON.stringify(PZ)));else localStorage.setItem('lubian-custos',JSON.stringify(PZ));if(!pzT)$('pzSalvo').textContent='salvo'}
+  catch(e){console.error(e);$('pzSalvo').textContent='não consegui salvar'}}
+function pzMuda(){$('pzSalvo').textContent='salvando…';clearTimeout(pzT);pzT=setTimeout(pzGrava,500)}
+addEventListener('pagehide',()=>{if(pzT)pzGrava()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&pzT)pzGrava()});
+for(const [id,k] of [['pzNome','n'],['pzRend','rend'],['pzHoras','horas']])$(id).addEventListener('input',e=>{pzRec()[k]=e.target.value;pzConta();pzMuda()});
+for(const [id,k] of [['pzEmb','emb'],['pzHora','hora'],['pzTaxa','taxa'],['pzLucro','lucro']])$(id).addEventListener('input',e=>{PZ[k]=e.target.value;pzConta();pzMuda()});
+$('pzIng').addEventListener('input',e=>{const {i,k}=e.target.dataset;if(k==null)return;const g=pzRec().ing[i];g[k]=e.target.value;
+  if(k==='cu'){if(PZ_UN[g.uu][0]!==PZ_UN[g.cu][0])g.uu=g.cu;$('pz-uu-'+i).innerHTML=pzOpt(pzUs(g.cu),g.uu)}
+  pzConta();pzMuda()});
+$('pzPct').addEventListener('input',e=>{const {i,k}=e.target.dataset;if(k==null)return;PZ.pct[i][k]=e.target.value;pzConta();pzMuda()});
+function pzDesfaz(msg){const a=JSON.stringify(PZ),id=pzId;return()=>toast(msg,()=>{PZ=JSON.parse(a);pzId=id;pzDesenha();pzMuda()})}
+$('pzIng').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const g=pzRec().ing,av=pzDesfaz(`${g[b.dataset.x].n||'Ingrediente'} retirado`);g.splice(b.dataset.x,1);pzDesenha();pzMuda();av()});
+$('pzPct').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const av=pzDesfaz(`${PZ.pct[b.dataset.x].n||'Gasto'} retirado`);PZ.pct.splice(b.dataset.x,1);pzDesenha();pzMuda();av()});
+$('pzAdd').addEventListener('click',()=>{const g=pzRec().ing;g.push(pzIngNovo());pzDesenha();pzMuda();$('pz-n-'+(g.length-1)).focus()});
+$('pzAddPct').addEventListener('click',()=>{PZ.pct.push({n:'',p:''});pzDesenha();pzMuda();$('pzp-n-'+(PZ.pct.length-1)).focus()});
+$('pzChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.id==='+'){const n=pzRecNova();PZ.rec.push(n);pzId=n.id;pzDesenha();pzMuda();$('pzNome').focus()}else{pzId=b.dataset.id;pzDesenha()}});
+$('pzDup').addEventListener('click',()=>{const n=JSON.parse(JSON.stringify(pzRec()));n.id=novoId();n.n=(n.n||'Receita').slice(0,32)+' (cópia)';PZ.rec.push(n);pzId=n.id;pzDesenha();pzMuda();$('pzNome').focus();$('pzNome').select()});
+$('pzDel').addEventListener('click',()=>{const x=pzRec(),av=pzDesfaz(`${x.n||'Receita'} excluída`);PZ.rec=PZ.rec.filter(y=>y!==x);if(!PZ.rec.length)PZ.rec=[pzRecNova()];pzId=PZ.rec[0].id;pzDesenha();pzMuda();av()});
+function pzCarrega(o){PZ=pzLimpa(o);pzDesenha()}
+
 // ---------- topo + roteamento ----------
 function renderTopo(){
   const it=(days[hoje()]?.itens||[]).filter(x=>x.t==='v');
@@ -570,11 +718,11 @@ function renderTopo(){
   $('kRua').textContent=brl(Object.values(aberto()).reduce((a,o)=>a+o.saldo,0));
   $('dlNomes').innerHTML=Object.values(nomes()).sort().map(n=>`<option value="${esc(n)}">`).join('');
 }
-function rota(){if(location.hash==='#ajustes')setTimeout(renderAjustes);const v=['hoje','fiado','ranking','historico','placar','ajustes','backup'].includes(location.hash.slice(1))?location.hash.slice(1):'hoje';st.view=v;
+function rota(){if(location.hash==='#ajustes')setTimeout(renderAjustes);const v=['hoje','fiado','precificar','ranking','historico','placar','ajustes','backup'].includes(location.hash.slice(1))?location.hash.slice(1):'hoje';st.view=v;
   document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+v)&&a.setAttribute('aria-current','page'));render()}
 addEventListener('hashchange',rota);
-function render(){renderTopo();renderForm();if(st.view==='hoje')renderDia();if(st.view==='fiado')renderFiado();if(st.view==='historico')renderHist();if(st.view==='placar')renderPlacar();if(st.view==='ranking')renderRanking();if(st.view==='backup')renderBackup()}
+function render(){renderTopo();renderForm();if(st.view==='hoje')renderDia();if(st.view==='fiado')renderFiado();if(st.view==='historico')renderHist();if(st.view==='placar')renderPlacar();if(st.view==='ranking')renderRanking();if(st.view==='backup')renderBackup();if(st.view==='precificar')pzConta()}
 
 addEventListener('claude:export',e=>{const ab=aberto();e.detail.setRows('#fList',Object.values(ab).map(o=>({Cliente:o.nome,'Deve (R$)':o.saldo,'Fiado repetido':repetido(o)?'sim':'não'})))});
 
@@ -634,7 +782,7 @@ async function baixar(nome,blob){
 $('bExp').addEventListener('click',async()=>{
   if(!loaded)return toast('Espere os pedidos carregarem');
   const d=new Date(),nome=`lubian-backup-${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}.json`;
-  try{await baixar(nome,new Blob([JSON.stringify({app:'lubian-trufas',t:Date.now(),cfg:CFG,days})],{type:'application/json'}));
+  try{await baixar(nome,new Blob([JSON.stringify({app:'lubian-trufas',t:Date.now(),cfg:CFG,custos:PZ,days})],{type:'application/json'}));
     lsSet('lubian-backup',String(Date.now()));renderBackup();toast(`Backup baixado com ${nPedidos()} lançamentos`)}
   catch(e){console.error(e);toast('Não consegui baixar agora')}
 });
@@ -657,6 +805,7 @@ $('impConf').addEventListener('click',async e=>{
   if(e.target.id==='impNo'){pend=null;$('impConf').textContent='';return}
   if(e.target.id!=='impSim'||!pend)return;
   const novo={};for(const [id,d] of Object.entries(pend.days))if(d&&Array.isArray(d.itens))novo[id]={itens:d.itens};
+  if(pend.custos){pzCarrega(pend.custos);await pzGrava()}
   if(pend.cfg){setCfg(pend.cfg);await salvarCfg();aplicaCfg()}
   const old=Object.keys(days);days=novo;pend=null;$('impConf').textContent='';
   for(const id of new Set(old.concat(Object.keys(novo))))await salvar(id);
@@ -675,6 +824,7 @@ if(!window.claude&&window.isSecureContext&&/^https?:/.test(location.protocol)&&'
   const timer=setTimeout(()=>{if(!loaded)sync('demorando para carregar…')},10000);
   try{db=window.claude?.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){clearTimeout(timer);loaded=true;
+    try{pzCarrega(JSON.parse(localStorage.getItem('lubian-custos')||'null'))}catch(e){pzDesenha()}
     try{const c=localStorage.getItem('lubian-config');if(c){setCfg(JSON.parse(c));aplicaCfg()}}catch(e){}
     let seed=null,loc=null;
     try{seed=JSON.parse($('seed').textContent)}catch(e){}
@@ -682,6 +832,9 @@ if(!window.claude&&window.isSecureContext&&/^https?:/.test(location.protocol)&&'
     if(loc&&(!seed||loc.t>=seed.t))days=loc.days;else if(seed)days=seed.days;else days={};
     sync('salvo neste aparelho');offline=true;if(!nPedidos())$('vazio').hidden=false;render();return}
   db.doc('config/geral').onSnapshot(s=>{if(s.exists){setCfg(s.data());aplicaCfg();render()}},()=>{});
+  pzDesenha();
+  // não redesenha por cima do que está sendo digitado
+  db.doc('config/custos').onSnapshot(s=>{if(s.exists&&!pzT&&!document.activeElement?.closest?.('.pz'))pzCarrega(s.data())},()=>{});
   db.collection('dias').onSnapshot(s=>{clearTimeout(timer);
     const n={};for(const d of s.docs){const x=d.data();n[d.id]={itens:(x.itens||[]).map(i=>({...i,f:{...(i.f||{})}}))}}
     days=n;loaded=true;sync(s.metadata?.fromCache?'sincronizando…':'tudo salvo');render()},
